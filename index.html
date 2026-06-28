@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ffe6eb 0%, #ffd1dc 50%, #fff0f5 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Ambient background floating shapes */
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            z-index: 0;
+            animation: float 8s infinite ease-in-out alternate;
+        }
+        body::before {
+            width: 250px;
+            height: 250px;
+            top: -50px;
+            left: -50px;
+        }
+        body::after {
+            width: 300px;
+            height: 300px;
+            bottom: -80px;
+            right: -80px;
+            animation-delay: -4s;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(30px) scale(1.05); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 36px 28px;
+            width: 100%;
+            max-width: 420px;
+            min-height: 480px;
+            box-shadow: 0 15px 35px rgba(230, 100, 140, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .page {
+            display: none;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            width: 100%;
+        }
+
+        .page.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .icon-header {
+            font-size: 3.5rem;
+            margin-bottom: 12px;
+            display: inline-block;
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        h1 {
+            font-size: 1.65rem;
+            color: #d81b60;
+            margin-bottom: 8px;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        p.subtitle {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 24px;
+            font-weight: 600;
+        }
+
+        .cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 2px solid #ffe0e9;
+            border-radius: 18px;
+            padding: 18px 20px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #444;
+            cursor: pointer;
+            transition: border-color 0.25s, background 0.25s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            width: 100%;
+            position: relative;
+        }
+
+        .card:hover {
+            border-color: #ff4081;
+            background: #fff5f8;
+            color: #d81b60;
+            box-shadow: 0 8px 20px rgba(216, 27, 96, 0.15);
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, #fff0f5 0%, #ffe4e1 100%);
+            border: 2px dashed #ff80ab;
+            border-radius: 18px;
+            padding: 20px;
+            margin: 20px 0;
+            font-weight: 800;
+            color: #c2185b;
+            font-size: 1.15rem;
+            line-height: 1.4;
+            word-break: break-word;
+            box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.8);
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 24px;
+            min-height: 52px;
+            align-items: center;
+            position: relative;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        .btn-yes {
+            background: linear-gradient(45deg, #ff4081, #ff80ab);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 64, 129, 0.4);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-yes:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 20px rgba(255, 64, 129, 0.6);
+        }
+
+        .btn-no {
+            background: #e0e0e0;
+            color: #555;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Toast notification popup */
+        .toast {
+            position: fixed;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(216, 27, 96, 0.92);
+            color: white;
+            padding: 12px 26px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            box-shadow: 0 10px 25px rgba(216, 27, 96, 0.35);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10000;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 28px 20px;
+                min-height: 440px;
+            }
+            h1 {
+                font-size: 1.45rem;
+            }
+            .card {
+                padding: 16px 18px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainContainer">
+        <!-- HALAMAN 1: Pilihan Kuliner -->
+        <div id="page1" class="page">
+            <div class="icon-header">🍽️</div>
+            <h1>Kita mau makan apa?</h1>
+            <p class="subtitle">pilih makanan berkelasmu</p>
+            <div class="cards-container" id="cardsContainer1">
+                <div id="cardAyce" class="card evading-card">AYCE </div>
+                <div id="cardCafe" class="card evading-card">Cafe old money fancy gacor </div>
+                <div class="card" onclick="selectFood('Kuliner Lokal/Warteg PREMIUMMM WOI')">Kuliner Lokal/Warteg PREMIUMMM WOI</div>
+            </div>
+        </div>
+
+        <!-- HALAMAN 2: Pilihan Aktivitas -->
+        <div id="page2" class="page">
+            <div class="icon-header"></div>
+            <h1>Abis makan enaknya kemana?</h1>
+            <p class="subtitle">pilih kegiatan yg gabisa dilakuin di jember</p>
+            <div class="cards-container">
+                <div class="card" onclick="selectActivity('Nonton Film ')">Nonton Film </div>
+                <div class="card" onclick="selectActivity('Main Arcade Game ')">Main Arcade Game </div>
+                <div class="card" onclick="selectActivity('Jalan-Jalan Santai ')">Jalan-Jalan Santai </div>
+            </div>
+        </div>
+
+        <!-- HALAMAN FINAL: Ajakan Jalan -->
+        <div id="page3" class="page">
+            <div class="icon-header"></div>
+            <p class="subtitle" style="margin-bottom: 6px;">plan jalan kita bos:</p>
+            <div id="summaryBox" class="summary-box"></div>
+            <h1>Jadi, mau ya main?</h1>
+            <div class="btn-group">
+                <button class="btn btn-yes" onclick="acceptDate()">MAUUU</button>
+                <button id="noBtn" class="btn btn-no">ngga ah</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-disruptive Toast Notification -->
+    <div id="toast" class="toast">
+        <span>🥺</span>
+        <span>warteg aja pls</span>
+    </div>
+
+    <script>
+        let selectedFood = '';
+        let selectedActivity = '';
+        let toastTimeout;
+
+        // Store natural base rects once loaded
+        const basePosMap = new Map();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const page1 = document.getElementById('page1');
+            page1.style.display = 'block';
+            setTimeout(() => page1.classList.add('show'), 20);
+
+            setupEvadingCards();
+        });
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            if (text) {
+                toast.querySelector('span:last-child').innerText = text;
+            }
+            toast.classList.add('show');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // Smooth CSS Transform Dodge (Never disappears, never leaves container, layout completely intact!)
+        function evadeElement(el, showToastMsg = false) {
+            const container = document.getElementById('mainContainer');
+            const containerRect = container.getBoundingClientRect();
+
+            // Store original un-transformed position if not saved yet
+            if (!basePosMap.has(el)) {
+                const currentTransform = el.style.transform;
+                el.style.transform = 'none';
+                basePosMap.set(el, el.getBoundingClientRect());
+                el.style.transform = currentTransform;
+            }
+
+            const baseRect = basePosMap.get(el);
+
+            // Safe margin inside container
+            const padding = 15;
+            const minShiftX = (containerRect.left + padding) - baseRect.left;
+            const maxShiftX = (containerRect.right - padding) - baseRect.right;
+            const minShiftY = (containerRect.top + padding) - baseRect.top;
+            const maxShiftY = (containerRect.bottom - padding) - baseRect.bottom;
+
+            // Generate random translation within exact safe range
+            let targetX = Math.floor(Math.random() * (maxShiftX - minShiftX + 1)) + minShiftX;
+            let targetY = Math.floor(Math.random() * (maxShiftY - minShiftY + 1)) + minShiftY;
+
+            // Ensure sensible minimum dodge distance
+            if (Math.abs(targetX) < 30) targetX = targetX >= 0 ? 45 : -45;
+            if (Math.abs(targetY) < 25) targetY = targetY >= 0 ? 35 : -35;
+
+            // Final clamp to guarantee 100% boundary compliance
+            targetX = Math.max(minShiftX, Math.min(maxShiftX, targetX));
+            targetY = Math.max(minShiftY, Math.min(maxShiftY, targetY));
+
+            el.style.transition = 'transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            el.style.transform = `translate(${targetX}px, ${targetY}px)`;
+            el.style.zIndex = '900';
+
+            if (showToastMsg) {
+                showToast('warteg aja pls');
+            }
+        }
+
+        // Setup evading cards on Page 1 (AYCE & Cafe Cantik)
+        function setupEvadingCards() {
+            const evadingCards = document.querySelectorAll('.evading-card');
+            evadingCards.forEach(card => {
+                const moveHandler = (e) => {
+                    if (e) e.preventDefault();
+                    evadeElement(card, true);
+                };
+
+                card.addEventListener('mouseover', moveHandler);
+                card.addEventListener('touchstart', moveHandler);
+                card.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    moveHandler();
+                });
+            });
+        }
+
+        function selectFood(food) {
+            selectedFood = food;
+            goToPage('page1', 'page2');
+        }
+
+        function selectActivity(activity) {
+            selectedActivity = activity;
+            document.getElementById('summaryBox').innerText = `${selectedFood} + ${selectedActivity}`;
+            goToPage('page2', 'page3');
+        }
+
+        function goToPage(currentId, nextId) {
+            const current = document.getElementById(currentId);
+            const next = document.getElementById(nextId);
+            
+            current.classList.remove('show');
+            setTimeout(() => {
+                current.style.display = 'none';
+                next.style.display = 'block';
+                setTimeout(() => next.classList.add('show'), 20);
+            }, 350);
+        }
+
+        // Evade button ("Nggak") logic on Final Page
+        const noBtn = document.getElementById('noBtn');
+
+        function moveButton(e) {
+            if (e) e.preventDefault();
+            evadeElement(noBtn, false);
+        }
+
+        noBtn.addEventListener('mouseover', moveButton);
+        noBtn.addEventListener('touchstart', moveButton);
+        noBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            moveButton();
+        });
+
+        // Accept button ("Mau!") logic
+        function acceptDate() {
+            const message = `hai bima ganteng, AKU MAU BGT MAIN WOII\nini plan kita: ${selectedFood} + ${selectedActivity}.\nSee you gantenk`;
+            const encodedMsg = encodeURIComponent(message);
+            const whatsappUrl = `https://api.whatsapp.com/send?phone=6281246847500&text=${encodedMsg}`;
+            window.open(whatsappUrl, '_blank');
+        }
+    </script>
+</body>
+</html>
